@@ -4,7 +4,8 @@ import re
 import sqlite3
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(HERE, "signtalk.db")
+DB_PATH = os.environ.get("SIGNTALK_DB_PATH", os.path.join(HERE, "signtalk.db"))
+os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
 PUBLIC = os.path.join(os.path.dirname(HERE), "frontend", "public")
 WORDS_CSV = os.path.join(HERE, "words.csv")
 
@@ -28,9 +29,8 @@ def video_url_for(source):
 
 
 conn = sqlite3.connect(DB_PATH)
-conn.execute("DROP TABLE IF EXISTS signs")
 conn.execute("""
-    CREATE TABLE signs (
+    CREATE TABLE IF NOT EXISTS signs (
         id        INTEGER PRIMARY KEY AUTOINCREMENT,
         label     TEXT UNIQUE NOT NULL,   -- matches the ML class name
         name      TEXT NOT NULL,
@@ -41,7 +41,7 @@ conn.execute("""
     )
 """)
 
-SQL = ("INSERT INTO signs (label, name, category, meaning, image_url, video_url) "
+SQL = ("INSERT OR IGNORE INTO signs (label, name, category, meaning, image_url, video_url) "
        "VALUES (?, ?, ?, ?, ?, ?)")
 
 for digit, word in enumerate(NUMBER_WORDS):

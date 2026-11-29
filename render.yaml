@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: signtalk-api
+    runtime: python
+    plan: starter
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: cd backend && python seed.py && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/auth/ping
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: SIGNTALK_DB_PATH
+        value: /var/data/signtalk.db
+      - key: CORS_ORIGINS
+        sync: false
+    disk:
+      name: signtalk-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -18,6 +18,41 @@ npm install
 npm run dev
 ```
 
+## Deploy (Vercel + Render)
+
+### Backend on Render
+
+1. Push this repository to GitHub and create a Render Blueprint from it. Render will use
+   `render.yaml` to install the backend, seed the sign dictionary without deleting existing data,
+   and mount a persistent disk at `/var/data` for SQLite.
+2. The Blueprint uses Render's Starter plan because persistent disks are not available on the free
+   web-service plan. This incurs a hosting charge; check Render's current pricing before deploying.
+3. After the frontend is deployed, set the Render service's `CORS_ORIGINS` environment variable to
+   the exact Vercel origin, for example `https://your-project.vercel.app` (no trailing slash),
+   then redeploy.
+4. The backend URL will look like `https://signtalk-api.onrender.com`.
+
+### Frontend on Vercel
+
+1. Import the same GitHub repository in Vercel and set **Root Directory** to `frontend`.
+2. Set the build command to `npm run build` and output directory to `dist` (Vercel usually detects
+   both automatically).
+3. Add the environment variable `VITE_API_URL` with the Render backend URL, for example
+   `https://signtalk-api.onrender.com`, then deploy.
+4. If you use a custom Vercel domain, add that exact origin to Render's `CORS_ORIGINS` as well.
+
+### Important deployment notes
+
+- The trained model files (`ml/model.joblib` and `ml/model_letters.joblib`) are intentionally
+  git-ignored and will not be included by a normal GitHub deployment. The dictionary and account
+  features can run without them, but camera recognition and practical exams return “Model not
+  found” until you provide the trained model files to the backend deployment. Avoid committing
+  them to a public repository; use private model storage or another private deployment mechanism.
+- SQLite data is persisted on Render's attached disk. Keep that disk attached; deleting it removes
+  user accounts and exam data. The Vercel frontend is static and can be redeployed independently.
+- Render may spin down or restart services according to its current plan. The first request after a
+  spin-down may take longer.
+
 ## Optional AWS
 
 **The app runs fully offline. AWS is never required.** Every feature below is off by default.
